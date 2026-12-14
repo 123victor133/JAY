@@ -129,11 +129,14 @@ import { getDatabase, ref, set, update, onValue, get, remove } from "https://www
 
 /* 先到 Firebase Console 建立專案，將下方設定替換成自己的 Firebase Web App 設定。 */
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  databaseURL: "https://YOUR_PROJECT-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "YOUR_PROJECT",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyA9rzn899ipejTDDVhMWBMFwgdUTwKheX0",
+  authDomain: "jay123-e3a99.firebaseapp.com",
+  databaseURL: "https://jay123-e3a99-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "jay123-e3a99",
+  storageBucket: "jay123-e3a99.firebasestorage.app",
+  messagingSenderId: "410061617211",
+  appId: "1:410061617211:web:692e52185bb122ac1a441e",
+  measurementId: "G-RYDQMF8N6G"
 };
 const firebaseReady = !firebaseConfig.apiKey.includes("YOUR_") &&
                      !firebaseConfig.projectId.includes("YOUR_") &&
