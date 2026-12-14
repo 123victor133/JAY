@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jay Chou Quiz｜周杰倫猜歌遊戲</title>
+<style>
+:root{--bg:#0b1020;--panel:#151d33;--panel2:#1d2945;--text:#f5f7ff;--muted:#aab5d0;--accent:#e9b95d;--green:#6dd6a5;--red:#ff8585}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1b2a4b 0,#0b1020 58%);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;min-height:100vh}
+main{width:min(960px,92vw);margin:0 auto;padding:32px 0 56px}
+header{text-align:center;margin-bottom:26px}h1{font-size:clamp(2rem,6vw,3.5rem);margin:0;letter-spacing:.04em}header p{color:var(--muted);margin:8px 0}
+.panel{background:rgba(21,29,51,.94);border:1px solid #2c3a5d;border-radius:22px;padding:22px;margin:16px 0;box-shadow:0 14px 40px #0003}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1}
+button,.button{border:0;border-radius:12px;padding:12px 16px;font-size:1rem;font-weight:700;cursor:pointer;background:var(--accent);color:#1b1b1b}
+button.secondary{background:#2c3b5d;color:var(--text);border:1px solid #43547a}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{width:100%;padding:12px 13px;border-radius:11px;border:1px solid #405174;background:#0d1528;color:var(--text);font:inherit;margin:6px 0 12px}
+label{display:block;color:var(--muted);font-size:.92rem;margin-top:8px}
+.hidden{display:none!important}.muted{color:var(--muted)}.tiny{font-size:.84rem}.center{text-align:center}
+.hero{padding:32px 18px;text-align:center;background:linear-gradient(135deg,#202e4e,#151d33);border-radius:18px}
+.lyric{font-size:clamp(1.35rem,4vw,2.1rem);font-weight:750;line-height:1.55;padding:26px 12px;min-height:130px;display:grid;place-items:center}
+.pill{display:inline-block;background:#2a3858;color:#dce5ff;border-radius:999px;padding:5px 11px;font-size:.82rem;margin:3px}
+.stat{font-size:1.35rem;font-weight:800;color:var(--accent)}
+.notice{padding:12px 14px;background:#202d49;border-radius:12px;color:#dce5ff;margin:12px 0}
+.good{color:var(--green)}.bad{color:var(--red)}
+hr{border:0;border-top:1px solid #34415f;margin:18px 0}
+ol,ul{padding-left:22px}.player{display:flex;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #2d3b5b}
+footer{text-align:center;color:var(--muted);font-size:.82rem;margin-top:25px}
+@media(max-width:600px){.panel{padding:16px}.row{flex-direction:column}button{width:100%}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>🎧 JAY CHOU QUIZ</h1>
+  <p>周杰倫猜歌遊戲・單人挑戰 / 多人同樂</p>
+</header>
+
+<section id="home" class="panel">
+  <div class="hero">
+    <div class="pill">RANDOM LYRICS</div><div class="pill">SOLO & PARTY</div>
+    <h2>準備好猜歌了嗎？</h2>
+    <p class="muted">看到一句歌詞，猜出它是哪一首周杰倫的歌。</p>
+  </div>
+  <div class="row" style="margin-top:18px">
+    <button onclick="startSolo()">單人挑戰</button>
+    <button class="secondary" onclick="showRoomSetup()">多人房間</button>
+  </div>
+  <hr>
+  <h3>歌詞資料庫</h3>
+  <p class="muted tiny">遊戲不會擅自抓取未授權歌詞。請匯入你有權使用的歌詞資料，或載入你自己 GitHub 儲存庫中的 JSON。</p>
+  <div class="row">
+    <div><label>匯入 JSON 檔案</label><input id="fileInput" type="file" accept=".json,application/json"></div>
+    <div><label>GitHub Raw JSON 網址</label><input id="rawUrl" placeholder="https://raw.githubusercontent.com/帳號/專案/main/songs.json"></div>
+  </div>
+  <div class="row">
+    <button class="secondary" onclick="loadRawUrl()">從 GitHub 載入</button>
+    <button class="secondary" onclick="downloadTemplate()">下載 JSON 範本</button>
+  </div>
+  <p id="datasetInfo" class="notice">目前尚未載入歌詞資料。</p>
+  <p class="tiny muted">JSON 格式：每筆資料包含 song（歌名）、line（歌詞句子）、difficulty（easy / medium / hard）。</p>
+</section>
+
+<section id="solo" class="panel hidden">
+  <div class="row">
+    <div><span class="pill">單人模式</span><span class="pill" id="soloDifficultyLabel">一般</span></div>
+    <div class="center">分數：<span class="stat" id="soloScore">0</span>　題數：<span id="soloCount">0</span></div>
+  </div>
+  <label>難度</label>
+  <select id="soloDifficulty" onchange="setSoloDifficulty()">
+    <option value="all">全部難度</option><option value="easy">簡單</option><option value="medium">中等</option><option value="hard">困難</option>
+  </select>
+  <div class="hero">
+    <div class="muted">這句歌詞出自哪一首歌？</div>
+    <div class="lyric" id="soloLyric">載入題目中…</div>
+    <div id="soloFeedback" class="muted"></div>
+  </div>
+  <label>你的答案（輸入歌名）</label>
+  <input id="soloGuess" placeholder="猜猜歌名…" autocomplete="off" onkeydown="if(event.key==='Enter')checkSolo()">
+  <div class="row">
+    <button onclick="checkSolo()" id="soloSubmit">送出答案</button>
+    <button class="secondary" onclick="revealSolo()">公布答案</button>
+    <button class="secondary" onclick="nextSolo()">下一題</button>
+  </div>
+  <div class="row"><button class="secondary" onclick="backHome()">返回首頁</button></div>
+</section>
+
+<section id="roomSetup" class="panel hidden">
+  <h2>多人房間</h2>
+  <p class="muted">建立房間後，把房間代碼傳給朋友。每個人用自己的裝置加入。</p>
+  <label>你的暱稱</label><input id="playerName" maxlength="16" placeholder="例如：阿杰">
+  <div class="row">
+    <button onclick="createRoom()">建立新房間</button>
+    <button class="secondary" onclick="joinRoom()">加入房間</button>
+  </div>
+  <label>房間代碼（加入時填寫）</label><input id="roomCodeInput" maxlength="6" placeholder="6 位數代碼">
+  <p id="firebaseStatus" class="notice">多人模式需要先設定 Firebase；單人模式不受影響。</p>
+  <button class="secondary" onclick="backHome()">返回首頁</button>
+</section>
+
+<section id="room" class="panel hidden">
+  <div class="row">
+    <div><span class="pill">多人房間</span><span class="pill" id="roomRole">玩家</span></div>
+    <div class="center">房間代碼 <span class="stat" id="roomCode">------</span></div>
+  </div>
+  <p class="muted tiny">把代碼分享給朋友，所有玩家都要載入相同的歌詞資料。</p>
+  <h3>目前題目</h3>
+  <div class="hero">
+    <div class="lyric" id="roomLyric">等待房主出題…</div>
+    <div id="roomAnswerState" class="muted">尚未公布答案</div>
+  </div>
+  <label>你的答案</label><input id="roomGuess" placeholder="輸入歌名…" onkeydown="if(event.key==='Enter')submitRoomAnswer()">
+  <div class="row">
+    <button onclick="submitRoomAnswer()">送出答案</button>
+    <button class="secondary" onclick="revealRoomAnswer()">公布答案</button>
+    <button class="secondary" onclick="nextRoomQuestion()">下一題</button>
+  </div>
+  <div class="row"><div><h3>玩家與分數</h3><div id="playersList" class="notice">載入中…</div></div><div><h3>本題作答</h3><div id="answersList" class="notice">尚未有人作答</div></div></div>
+  <button class="secondary" onclick="leaveRoom()">離開房間</button>
+</section>
+
+<footer>Jay Chou Quiz · 個人娛樂用途。請只使用你有權使用或已取得授權的歌詞資料。</footer>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getDatabase, ref, set, update, onValue, get, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+/* 先到 Firebase Console 建立專案，將下方設定替換成自己的 Firebase Web App 設定。 */
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  databaseURL: "https://YOUR_PROJECT-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "YOUR_PROJECT",
+  appId: "YOUR_APP_ID"
+};
+const firebaseReady = !firebaseConfig.apiKey.includes("YOUR_") &&
+                     !firebaseConfig.projectId.includes("YOUR_") &&
+                     !firebaseConfig.appId.includes("YOUR_");
+let app, auth, db, uid = null, roomId = null, isHost = false;
+let roomData = {}, playersData = {}, answersData = {};
+let unsubRoom = null, unsubPlayers = null, unsubAnswers = null;
+
+let songs = [];
+try { songs = JSON.parse(localStorage.getItem("jaychouSongs") || "[]"); } catch {}
+const $ = id => document.getElementById(id);
+const show = id => { ["home","solo","roomSetup","room"].forEach(x=>$(x).classList.add("hidden")); $(id).classList.remove("hidden"); };
+const normal = s => (s||"").toLowerCase().replace(/[\s　，。！？、,.!?：:「」『』《》〈〉\-—_]/g,"");
+const difficultyName = x => ({easy:"簡單",medium:"中等",hard:"困難"}[x] || "全部難度");
+function updateDatasetInfo(){ $("datasetInfo").textContent = songs.length ? `已載入 ${songs.length} 句歌詞，包含 ${new Set(songs.map(x=>x.song)).size} 首歌曲。` : "目前尚未載入歌詞資料。請匯入 JSON 或從 GitHub Raw 載入。"; }
+function validateSongs(data){
+  if(!Array.isArray(data) || !data.length) throw new Error("JSON 必須是非空陣列。");
+  const clean = data.map(x=>({song:String(x.song||"").trim(),line:String(x.line||"").trim(),difficulty:["easy","medium","hard"].includes(x.difficulty)?x.difficulty:"medium"})).filter(x=>x.song&&x.line);
+  if(!clean.length) throw new Error("找不到有效資料。每筆需要 song 和 line。");
+  return clean;
+}
+function saveSongs(data){ songs=validateSongs(data); localStorage.setItem("jaychouSongs",JSON.stringify(songs)); updateDatasetInfo(); alert(`成功載入 ${songs.length} 句歌詞！`); }
+$("fileInput").addEventListener("change", async e=>{const f=e.target.files[0];if(!f)return;try{saveSongs(JSON.parse(await f.text()));}catch(err){alert("載入失敗："+err.message)}});
+window.loadRawUrl = async ()=>{const url=$("rawUrl").value.trim();if(!url)return alert("請貼上 GitHub Raw JSON 網址。");try{const r=await fetch(url);if(!r.ok)throw new Error("HTTP "+r.status);saveSongs(await r.json());}catch(err){alert("載入失敗："+err.message+"。請確認網址是 raw.githubusercontent.com 開頭，且資料允許公開讀取。")}};
+window.downloadTemplate = ()=>{const sample=[{song:"請填入歌曲名稱",line:"請填入你有權使用的歌詞句子",difficulty:"easy"}];const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(sample,null,2)],{type:"application/json"}));a.download="songs-template.json";a.click();URL.revokeObjectURL(a.href)};
+function filteredSongs(diff){return songs.filter(s=>diff==="all"||s.difficulty===diff)}
+function randomSong(list,previous){let pool=list.filter(x=>x!==previous);if(!pool.length)pool=list;return pool[Math.floor(Math.random()*pool.length)]}
+
+let soloCurrent=null, soloScore=0, soloCount=0, soloDone=false;
+window.startSolo=()=>{if(!songs.length)return alert("請先載入歌詞資料！");soloScore=0;soloCount=0;soloCurrent=null;soloDone=false;$("soloScore").textContent=0;$("soloCount").textContent=0;$("soloGuess").value="";show("solo");nextSolo()};
+window.setSoloDifficulty=()=>{ $("soloDifficultyLabel").textContent=difficultyName($("soloDifficulty").value); nextSolo(); };
+window.nextSolo=()=>{const list=filteredSongs($("soloDifficulty").value);if(!list.length)return alert("這個難度目前沒有題目，請換一個難度或補充資料。");soloCurrent=randomSong(list,soloCurrent);soloDone=false;$("soloLyric").textContent=soloCurrent.line;$("soloGuess").value="";$("soloFeedback").textContent="";$("soloSubmit").disabled=false;$("soloDifficultyLabel").textContent=difficultyName($("soloDifficulty").value)};
+window.checkSolo=()=>{if(!soloCurrent||soloDone)return;const guess=normal($("soloGuess").value);if(!guess)return alert("請先輸入歌名。");soloDone=true;soloCount++;const ok=guess===normal(soloCurrent.song);if(ok)soloScore++;$("soloScore").textContent=soloScore;$("soloCount").textContent=soloCount;$("soloFeedback").innerHTML=ok?'<span class="good">答對了！+1 分</span>':`<span class="bad">答錯了。</span> 正確答案：${escapeHtml(soloCurrent.song)}`;$("soloSubmit").disabled=true};
+window.revealSolo=()=>{if(!soloCurrent)return;if(!soloDone){soloDone=true;soloCount++;$("soloCount").textContent=soloCount;$("soloSubmit").disabled=true;} $("soloFeedback").innerHTML=`正確答案：<strong>${escapeHtml(soloCurrent.song)}</strong>`};
+window.showRoomSetup=()=>{show("roomSetup");$("firebaseStatus").textContent=firebaseReady?"Firebase 設定已填寫，準備連線。":"多人模式需要設定 Firebase；請依 README 步驟設定。"};
+window.backHome=()=>show("home");
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function ensureFirebase(){if(!firebaseReady)throw new Error("尚未設定 Firebase。請先依 README 設定 firebaseConfig。");if(!app){app=initializeApp(firebaseConfig);auth=getAuth(app);db=getDatabase(app);}if(!auth.currentUser)await signInAnonymously(auth);uid=auth.currentUser.uid;}
+function makeCode(){return String(Math.floor(100000+Math.random()*900000))}
+function stopListeners(){[unsubRoom,unsubPlayers,unsubAnswers].forEach(fn=>{if(fn)fn()});unsubRoom=unsubPlayers=unsubAnswers=null}
+function subscribeRoom(){
+  stopListeners();
+  unsubRoom=onValue(ref(db,`rooms/${roomId}`),snap=>{roomData=snap.val()||{};renderRoom()});
+  unsubPlayers=onValue(ref(db,`rooms/${roomId}/players`),snap=>{playersData=snap.val()||{};renderRoom()});
+  unsubAnswers=onValue(ref(db,`rooms/${roomId}/answers`),snap=>{answersData=snap.val()||{};renderRoom()});
+}
+function renderRoom(){
+  $("roomCode").textContent=roomId||"------";$("roomRole").textContent=isHost?"房主":"玩家";
+  const q=roomData.current;
+  $("roomLyric").textContent=q?.line||"等待房主出題…";
+  $("roomAnswerState").textContent=q?.revealed&&q?.song?`正確答案：${q.song}`:"尚未公布答案";
+  const plist=Object.entries(playersData).sort((a,b)=>(b[1].score||0)-(a[1].score||0));
+  $("playersList").innerHTML=plist.length?plist.map(([id,p])=>`<div class="player"><span>${escapeHtml(p.name||"玩家")}${id===roomData.hostUid?" 👑":""}</span><strong>${p.score||0} 分</strong></div>`).join(""):"等待玩家加入…";
+  const alist=Object.entries(answersData);
+  $("answersList").innerHTML=alist.length?alist.map(([id,a])=>`<div class="player"><span>${escapeHtml(playersData[id]?.name||"玩家")}</span><span>${a.correct?"<span class='good'>答對</span>":"已作答"}</span></div>`).join(""):"尚未有人作答";
+  $("roomGuess").disabled=!q||!!answersData[uid]||!!q.revealed;
+  if(answersData[uid])$("roomGuess").placeholder="你已經作答";
+}
+window.createRoom=async()=>{
+  try{await ensureFirebase();if(!songs.length)throw new Error("請先載入歌詞資料。");const name=$("playerName").value.trim()||"玩家";let code=makeCode();let snap=await get(ref(db,`rooms/${code}`));while(snap.exists()){code=makeCode();snap=await get(ref(db,`rooms/${code}`));}
+    roomId=code;isHost=true;await set(ref(db,`rooms/${code}`),{hostUid:uid,createdAt:Date.now(),round:0,current:null});await set(ref(db,`rooms/${code}/players/${uid}`),{name,score:0});subscribeRoom();show("room");
+  }catch(e){alert(e.message)}
+};
+window.joinRoom=async()=>{
+  try{await ensureFirebase();const code=$("roomCodeInput").value.trim();if(!/^\d{6}$/.test(code))throw new Error("請輸入 6 位數房間代碼。");const snap=await get(ref(db,`rooms/${code}`));if(!snap.exists())throw new Error("找不到這個房間。");roomId=code;isHost=false;const name=$("playerName").value.trim()||"玩家";await set(ref(db,`rooms/${code}/players/${uid}`),{name,score:0});subscribeRoom();show("room");}catch(e){alert(e.message)}
+};
+window.submitRoomAnswer=async()=>{
+  const q=roomData.current;if(!q||q.revealed)return alert("目前沒有可作答的題目。");if(answersData[uid])return alert("這題你已經作答了。");const guess=$("roomGuess").value.trim();if(!guess)return alert("請輸入歌名。");const correct=normal(guess)===normal(q.song);try{await set(ref(db,`rooms/${roomId}/answers/${uid}`),{guess,correct,at:Date.now()});if(correct){const p=playersData[uid]||{name:"玩家",score:0};await update(ref(db,`rooms/${roomId}/players/${uid}`),{score:(p.score||0)+1});}}catch(e){alert("送出失敗："+e.message)}
+};
+window.revealRoomAnswer=async()=>{if(!isHost)return alert("只有房主可以公布答案。");if(!roomData.current)return;await update(ref(db,`rooms/${roomId}`),{"current/revealed":true})};
+window.nextRoomQuestion=async()=>{
+  if(!isHost)return alert("只有房主可以出下一題。");if(!songs.length)return alert("請先載入歌詞資料。");const prev=roomData.current?.song;const q=randomSong(songs,prev);try{await remove(ref(db,`rooms/${roomId}/answers`));await update(ref(db,`rooms/${roomId}`),{round:(roomData.round||0)+1,current:{line:q.line,song:q.song,difficulty:q.difficulty,revealed:false}});$("roomGuess").value="";}catch(e){alert("出題失敗："+e.message)}
+};
+window.leaveRoom=()=>{stopListeners();roomId=null;roomData={};playersData={};answersData={};show("home")};
+updateDatasetInfo();
+</script>
+</body>
+</html>
