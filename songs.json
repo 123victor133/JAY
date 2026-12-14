@@ -1,0 +1,12 @@
+[
+  {
+    "song": "測試歌曲A",
+    "line": "這是一句測試歌詞",
+    "difficulty": "easy"
+  },
+  {
+    "song": "測試歌曲B",
+    "line": "這是另一句測試歌詞",
+    "difficulty": "medium"
+  }
+]
